@@ -3134,11 +3134,11 @@
     <div class="fund-summary-outer" id="fundSummaryOuter">
       <div class="fund-oneday-summary" id="fundOneDayReturnLine" hidden></div>
       <p class="fund-summary__note fund-summary__note--compact" id="fundSummaryNote">
-        수익률은 <strong>수정기준가</strong>(없으면 기준가) 구간 수익률을 <strong>연환산(단리, 365일)</strong>입니다. <strong>YTD</strong>는 전년 말(당해 1/1 이전 마지막 관측일) 대비, <strong>MTD</strong>는 당월 첫 관측일 대비입니다. 수익률 셀에 마우스를 올리면 사용한 일자·수정기준가·구간수익률·연환산 식을 볼 수 있습니다. 수탁고 변동은 <strong>설정액</strong> 차이(원)를 10⁸으로 나눈 값이며 <strong>소수점은 버립니다</strong>. 표는 <strong>펀드 · 순자산 · 수탁고 변동(YTD→1년) · 수익률(같은 순서)</strong>입니다. <strong>구간 시작일</strong>을 넣으면 각 묶음 앞에 <strong>시작일~기준일</strong> 열이 추가됩니다. 자펀드: 펀드명에 알파벳 <strong>C</strong> 포함(KCGI초단기우량채증권(채권)은 모펀드).
+        수익률은 <strong>수정기준가</strong>(없으면 기준가) 구간 수익률을 <strong>연환산(단리, 365일)</strong>입니다. <strong>fund_db(엑셀) 일자</strong>는 표시일(익일)이므로 <strong>하루 앞당겨 전일 기준가일</strong>로 인식합니다(예: 엑셀 12/1 → 11/30 기준가). <strong>YTD</strong>는 전년 말(당해 1/1 이전 마지막 관측일) 대비, <strong>MTD</strong>는 당월 첫 관측일 대비입니다. 수익률 셀에 마우스를 올리면 사용한 일자·수정기준가·구간수익률·연환산 식을 볼 수 있습니다. 수탁고 변동은 <strong>설정액</strong> 차이(원)를 10⁸으로 나눈 값이며 <strong>소수점은 버립니다</strong>. 표는 <strong>펀드 · 순자산 · 수탁고 변동(YTD→1년) · 수익률(같은 순서)</strong>입니다. <strong>구간 시작일</strong>을 넣으면 각 묶음 앞에 <strong>시작일~기준일</strong> 열이 추가됩니다. 자펀드: 펀드명에 알파벳 <strong>C</strong> 포함(KCGI초단기우량채증권(채권)은 모펀드).
       </p>
       <div class="fund-range-toolbar" id="fundRangeToolbar">
         <label for="fundMetricsAsOfDateInput" class="fund-range-toolbar__label">기준일</label>
-        <input type="date" id="fundMetricsAsOfDateInput" class="fund-refdate-input fund-refdate-input--toolbar" title="수익률·수탁고 등 표 지표를 이 날짜(또는 그 이전 최근 관측일) 기준으로 계산합니다." />
+        <input type="date" id="fundMetricsAsOfDateInput" class="fund-refdate-input fund-refdate-input--toolbar" title="실제 기준가일 기준입니다. 엑셀 표시일은 익일이므로 하루 앞당겨 반영됩니다." />
         <label for="fundMetricsAsOfInput" class="fund-range-toolbar__label">구간 시작일</label>
         <input type="date" id="fundMetricsAsOfInput" class="fund-refdate-input fund-refdate-input--toolbar" title="비우면 추가 열 없음 · 입력 시 시작일~최신 열 추가(기존 열 유지)" />
       </div>
@@ -3187,6 +3187,20 @@
           <select id="fundCompareJaFund2" class="fund-refdate-input fund-refdate-input--toolbar"></select>
         </div>
         <div class="chart-wrap fund-compare-chart-wrap" id="fundCompareJaChart"></div>
+      </div>
+
+      <div class="fund-compare-block">
+        <h3 class="fund-summary__title fund-summary__title--sub">모펀드 수탁고 비교</h3>
+        <p class="fund-summary__note" style="margin:0 0 0.45rem;">선택 펀드의 <strong>순자산(억)</strong> 추이입니다. 시작일 기본은 <strong>펀드1 설정일(첫 관측일)</strong>이며 직접 변경할 수 있습니다. 펀드2를 <strong>없음</strong>으로 두면 펀드1만 표시합니다. 우측 보조축은 설정액 전일 대비 차이로 본 <strong>일별 설정해지(억)</strong>입니다. 기준일은 상단 기준일과 동일합니다.</p>
+        <div class="fund-range-toolbar fund-compare-toolbar">
+          <label class="fund-range-toolbar__label" for="fundAumCompareMoStart">시작일</label>
+          <input type="date" id="fundAumCompareMoStart" class="fund-refdate-input fund-refdate-input--toolbar" title="기본: 펀드1의 첫 관측일(설정일). 원하는 날짜로 변경할 수 있습니다." />
+          <label class="fund-range-toolbar__label" for="fundAumCompareMoFund1">펀드1</label>
+          <select id="fundAumCompareMoFund1" class="fund-refdate-input fund-refdate-input--toolbar"></select>
+          <label class="fund-range-toolbar__label" for="fundAumCompareMoFund2">펀드2</label>
+          <select id="fundAumCompareMoFund2" class="fund-refdate-input fund-refdate-input--toolbar"></select>
+        </div>
+        <div class="chart-wrap fund-compare-chart-wrap" id="fundAumCompareMoChart"></div>
       </div>
     </div>
   </div>
@@ -3419,9 +3433,10 @@
           </div>
           <label class="matching-field">현 1일물 Repo<input id="matchingRepoSpot" type="text" placeholder="비우면 CSV로 자동" /></label>
           <label class="matching-field">은행채 수급<textarea id="matchingSupplyBank"></textarea></label>
+          <label class="matching-field">특수채 수급<textarea id="matchingSupplySpecial"></textarea></label>
           <label class="matching-field">여전채 수급<textarea id="matchingSupplyNbfc"></textarea></label>
           <label class="matching-field">CURVE RV<input id="matchingRvCurve" type="text" /></label>
-          <label class="matching-field">CREDIT RV<textarea id="matchingRvCredit"></textarea></label>
+          <label class="matching-field">CREDIT RV (두 줄 가능)<textarea id="matchingRvCredit" rows="2"></textarea></label>
           <label class="matching-field">현금성 자산<input id="matchingRvCash" type="text" /></label>
           <label class="matching-field">상단 날짜 문구<input id="matchingDateLine" type="text" placeholder="비우면 작성일(오늘)로 자동" /></label>
         </div>
@@ -7000,6 +7015,16 @@
     return dateToYmd(dt);
   }
 
+  /**
+   * fund_db(엑셀) 일자 열은 공시/표시일(=익일)이며, 값은 전일 기준가이다.
+   * 예: 엑셀 12/1 행 = 11/30 기준가 → 시계열 키는 11/30으로 저장한다.
+   */
+  function fundExcelDateToNavAsOf(ymd) {
+    const d = String(ymd || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
+    return addCalendarDays(d, -1) || "";
+  }
+
   function firstOfMonthYmd(ymd) {
     const p = String(ymd || "").split("-");
     if (p.length < 2) return null;
@@ -8079,7 +8104,11 @@
     if (!pageFundEl || !pageFundEl.classList.contains("is-active")) return;
     try {
       if (typeof Plotly === "undefined") return;
-      [document.getElementById("fundCompareMoChart"), document.getElementById("fundCompareJaChart")].forEach((gd) => {
+      [
+        document.getElementById("fundCompareMoChart"),
+        document.getElementById("fundCompareJaChart"),
+        document.getElementById("fundAumCompareMoChart"),
+      ].forEach((gd) => {
         if (gd && gd.querySelector(".js-plotly-plot")) Plotly.Plots.resize(gd);
       });
     } catch (_) {}
@@ -8094,6 +8123,12 @@
       if (t.id === "fundMetricsAsOfInput" || t.id === "fundMetricsAsOfDateInput") return;
       if (String(t.id).indexOf("fundCompareMo") === 0) renderFundComparePair("mo");
       if (String(t.id).indexOf("fundCompareJa") === 0) renderFundComparePair("ja");
+      if (t.id === "fundAumCompareMoFund1") {
+        syncFundAumCompareStartFromFund1(true);
+        renderFundAumCompareMo();
+        return;
+      }
+      if (String(t.id).indexOf("fundAumCompareMo") === 0) renderFundAumCompareMo();
     });
     fundSummaryOuter.addEventListener("input", (e) => {
       const t = e.target;
@@ -8101,6 +8136,7 @@
       if (t.id === "fundMetricsAsOfInput" || t.id === "fundMetricsAsOfDateInput") return;
       if (String(t.id).indexOf("fundCompareMo") === 0) renderFundComparePair("mo");
       if (String(t.id).indexOf("fundCompareJa") === 0) renderFundComparePair("ja");
+      if (String(t.id).indexOf("fundAumCompareMo") === 0) renderFundAumCompareMo();
     });
   }
 
@@ -8142,6 +8178,56 @@
     else if (fundDateList.length && v < fundDateList[0]) inp.value = fundDateList[0];
   }
 
+  function fillFundCompareSelectWithNone(sel, sortedRows, preferred) {
+    if (!sel) return;
+    const names = sortedRows.map((r) => r.fund).filter(Boolean);
+    const old = (sel.value || "").trim();
+    sel.innerHTML = "";
+    const none = document.createElement("option");
+    none.value = "";
+    none.textContent = "없음";
+    sel.appendChild(none);
+    names.forEach((n) => {
+      const o = document.createElement("option");
+      o.value = n;
+      o.textContent = n;
+      sel.appendChild(o);
+    });
+    if (preferred === "") {
+      sel.value = "";
+      return;
+    }
+    if (preferred && names.includes(preferred)) sel.value = preferred;
+    else if (old === "") sel.value = "";
+    else if (old && names.includes(old)) sel.value = old;
+    else sel.value = "";
+  }
+
+  function fundSeriesInceptionYmd(fund) {
+    if (!fund) return "";
+    const net = netWorthSeriesForFund(fund);
+    if (net.length && net[0] && net[0].d) return net[0].d;
+    const setup = setupSeriesForFund(fund);
+    if (setup.length && setup[0] && setup[0].d) return setup[0].d;
+    const nav = navSeriesForFund(fund);
+    if (nav.length && nav[0] && nav[0].d) return nav[0].d;
+    return "";
+  }
+
+  function syncFundAumCompareStartFromFund1(force) {
+    const startEl = document.getElementById("fundAumCompareMoStart");
+    const s1 = document.getElementById("fundAumCompareMoFund1");
+    if (!startEl || !s1) return;
+    const f1 = (s1.value || "").trim();
+    const inception = fundSeriesInceptionYmd(f1);
+    if (!inception || !/^\d{4}-\d{2}-\d{2}$/.test(inception)) return;
+    const endYmd = getFundMetricsAsOfYmd();
+    let startYmd = inception;
+    if (endYmd && /^\d{4}-\d{2}-\d{2}$/.test(endYmd) && startYmd > endYmd) startYmd = endYmd;
+    const cur = (startEl.value || "").trim();
+    if (force || !/^\d{4}-\d{2}-\d{2}$/.test(cur)) startEl.value = startYmd;
+  }
+
   function populateFundCompareFromTables(moSorted, jaSorted) {
     bindFundCompareControlsOnce();
     const endYmd = getFundMetricsAsOfYmd();
@@ -8153,12 +8239,17 @@
     const mo2 = document.getElementById("fundCompareMoFund2");
     const ja1 = document.getElementById("fundCompareJaFund1");
     const ja2 = document.getElementById("fundCompareJaFund2");
+    const aum1 = document.getElementById("fundAumCompareMoFund1");
+    const aum2 = document.getElementById("fundAumCompareMoFund2");
     const moNames = moSorted.map((r) => r.fund).filter(Boolean);
     const jaNames = jaSorted.map((r) => r.fund).filter(Boolean);
     const pm1 = mo1 ? (mo1.value || "").trim() : "";
     const pm2 = mo2 ? (mo2.value || "").trim() : "";
     const pj1 = ja1 ? (ja1.value || "").trim() : "";
     const pj2 = ja2 ? (ja2.value || "").trim() : "";
+    const pa1 = aum1 ? (aum1.value || "").trim() : "";
+    const pa2Raw = aum2 ? aum2.value : "";
+    const pa2 = pa2Raw == null ? null : String(pa2Raw).trim();
     const sh = resolveShinhanChodangiFundName();
     const prefMo1 = pm1 && moNames.includes(pm1) ? pm1 : sh && moNames.includes(sh) ? sh : "";
     fillFundCompareSelect(mo1, moSorted, prefMo1);
@@ -8169,6 +8260,15 @@
     fillFundCompareSelect(ja1, jaSorted, prefJa1);
     fillFundCompareSelect(ja2, jaSorted, pj2);
     ensureDistinctFundPairSelects(ja1, ja2, jaSorted);
+    const prefAum1 = pa1 && moNames.includes(pa1) ? pa1 : sh && moNames.includes(sh) ? sh : "";
+    fillFundCompareSelect(aum1, moSorted, prefAum1);
+    // 펀드2 기본: 없음 (사용자가 고른 값만 유지)
+    const prefAum2 = pa2 === "" || (pa2 && moNames.includes(pa2)) ? pa2 : "";
+    fillFundCompareSelectWithNone(aum2, moSorted, prefAum2);
+    if (aum1 && aum2 && aum2.value && aum1.value === aum2.value) {
+      aum2.value = "";
+    }
+    syncFundAumCompareStartFromFund1(false);
   }
 
   function buildFundCompareSeries(fund1, fund2, startYmd, endYmd) {
@@ -8311,6 +8411,177 @@
     Plotly.react(el, traces, layout, { responsive: true });
   }
 
+  function wonToEok(v) {
+    if (!Number.isFinite(v)) return null;
+    return v / 1e8;
+  }
+
+  function buildDailySetupRedeemEok(setupPts, startYmd, endYmd) {
+    const outDates = [];
+    const outVals = [];
+    if (!setupPts || setupPts.length < 2) return { dates: outDates, vals: outVals };
+    const pts = filterPtsToAsOf(setupPts, endYmd);
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const p = pts[i];
+      if (!p || p.d < startYmd || p.d > endYmd) continue;
+      if (!prev || !Number.isFinite(prev.v) || !Number.isFinite(p.v)) continue;
+      outDates.push(p.d);
+      outVals.push(wonToEok(p.v - prev.v));
+    }
+    return { dates: outDates, vals: outVals };
+  }
+
+  function buildFundAumLine(fund, startYmd, endYmd) {
+    const n = filterPtsToAsOf(netWorthSeriesForFund(fund), endYmd);
+    const dates = [];
+    const vals = [];
+    n.forEach((p) => {
+      if (p.d < startYmd || p.d > endYmd || !Number.isFinite(p.v)) return;
+      dates.push(p.d);
+      vals.push(wonToEok(p.v));
+    });
+    return { dates, vals };
+  }
+
+  function buildFundAumCompareSeries(fund1, fund2, startYmd, endYmd) {
+    if (!fund1) return null;
+    if (!startYmd || !endYmd || !/^\d{4}-\d{2}-\d{2}$/.test(startYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(endYmd)) return null;
+    if (startYmd > endYmd) return null;
+    if (fund2 && fund1 === fund2) return null;
+    const a1 = buildFundAumLine(fund1, startYmd, endYmd);
+    if (!a1.dates.length) return null;
+    let a2 = null;
+    if (fund2) {
+      a2 = buildFundAumLine(fund2, startYmd, endYmd);
+      if (!a2.dates.length) {
+        fund2 = "";
+        a2 = null;
+      }
+    }
+    const flow1 = buildDailySetupRedeemEok(setupSeriesForFund(fund1), startYmd, endYmd);
+    const flow2 = fund2 ? buildDailySetupRedeemEok(setupSeriesForFund(fund2), startYmd, endYmd) : null;
+    return {
+      dates1: a1.dates,
+      aum1: a1.vals,
+      dates2: a2 ? a2.dates : null,
+      aum2: a2 ? a2.vals : null,
+      flow1Dates: flow1.dates,
+      flow1: flow1.vals,
+      flow2Dates: flow2 ? flow2.dates : null,
+      flow2: flow2 ? flow2.vals : null,
+      hasFund2: !!fund2,
+    };
+  }
+
+  function fundAumComparePlotLayout() {
+    return {
+      title: { text: "모펀드 수탁고 비교", font: { size: 13, color: "#f8fafc" } },
+      paper_bgcolor: "#0e1117",
+      plot_bgcolor: "#0e1117",
+      font: { color: "#e2e8f0", size: 11 },
+      margin: { l: 58, r: 78, t: 44, b: 44 },
+      legend: { orientation: "h", yanchor: "bottom", y: 1.02, x: 0, font: { size: 10 } },
+      barmode: "relative",
+      xaxis: {
+        title: "일자",
+        type: "date",
+        gridcolor: "rgba(148,163,184,0.15)",
+        zerolinecolor: "rgba(148,163,184,0.2)",
+        tickformat: "%Y-%m-%d",
+      },
+      yaxis: {
+        title: "순자산 (억)",
+        gridcolor: "rgba(148,163,184,0.15)",
+        zerolinecolor: "rgba(148,163,184,0.25)",
+        domain: [0, 1],
+      },
+      yaxis2: {
+        title: { text: "일별 설정해지 (억)", font: { color: "#7dd3fc", size: 11 } },
+        overlaying: "y",
+        side: "right",
+        showgrid: true,
+        gridcolor: "rgba(56, 189, 248, 0.14)",
+        zeroline: true,
+        zerolinecolor: "rgba(56, 189, 248, 0.55)",
+        zerolinewidth: 1.5,
+        tickfont: { color: "#bae6fd" },
+      },
+      hovermode: "x unified",
+    };
+  }
+
+  function renderFundAumCompareMo() {
+    const startEl = document.getElementById("fundAumCompareMoStart");
+    const s1 = document.getElementById("fundAumCompareMoFund1");
+    const s2 = document.getElementById("fundAumCompareMoFund2");
+    const el = document.getElementById("fundAumCompareMoChart");
+    if (!el || typeof Plotly === "undefined") return;
+    const endYmd = getFundMetricsAsOfYmd();
+    let startYmd = (startEl && (startEl.value || "").trim()) || "";
+    const f1 = s1 && (s1.value || "").trim();
+    const f2 = s2 && (s2.value || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startYmd) && f1) {
+      startYmd = fundSeriesInceptionYmd(f1) || janFirstYmd(endYmd) || "";
+      if (startEl && startYmd) startEl.value = startYmd;
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(startYmd)) {
+      if (endYmd && /^\d{4}-\d{2}-\d{2}$/.test(endYmd) && startYmd > endYmd) startYmd = endYmd;
+      if (fundDateList.length && startYmd < fundDateList[0]) startYmd = fundDateList[0];
+      if (startEl) startEl.value = startYmd;
+    }
+    const layout = fundAumComparePlotLayout();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(endYmd)) || !/^\d{4}-\d{2}-\d{2}$/.test(startYmd) || !f1) {
+      Plotly.react(el, [], layout, { responsive: true });
+      return;
+    }
+    const data = buildFundAumCompareSeries(f1, f2 || "", startYmd, endYmd);
+    if (!data) {
+      Plotly.react(el, [], layout, { responsive: true });
+      return;
+    }
+    const traces = [
+      {
+        x: data.dates1,
+        y: data.aum1,
+        type: "scatter",
+        mode: "lines",
+        name: "순자산 · " + legendLabelFund(f1),
+        line: { color: "#fbbf24", width: 2.2 },
+        yaxis: "y",
+      },
+    ];
+    if (data.hasFund2 && data.aum2) {
+      traces.push({
+        x: data.dates2,
+        y: data.aum2,
+        type: "scatter",
+        mode: "lines",
+        name: "순자산 · " + legendLabelFund(f2),
+        line: { color: "#a78bfa", width: 2.2 },
+        yaxis: "y",
+      });
+    }
+    traces.push({
+      x: data.flow1Dates,
+      y: data.flow1,
+      type: "bar",
+      name: "설정해지 · " + legendLabelFund(f1),
+      marker: { color: "rgba(251,191,36,0.45)" },
+      yaxis: "y2",
+    });
+    if (data.hasFund2 && data.flow2) {
+      traces.push({
+        x: data.flow2Dates,
+        y: data.flow2,
+        type: "bar",
+        name: "설정해지 · " + legendLabelFund(f2),
+        marker: { color: "rgba(167,139,250,0.45)" },
+        yaxis: "y2",
+      });
+    }
+    Plotly.react(el, traces, layout, { responsive: true });
+  }
+
   function renderFundOneDayReturnLine() {
     const el = document.getElementById("fundOneDayReturnLine");
     if (!el) return;
@@ -8370,6 +8641,7 @@
     populateFundCompareFromTables(moSorted, jaSorted);
     renderFundComparePair("mo");
     renderFundComparePair("ja");
+    renderFundAumCompareMo();
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         syncAllFundMetricStickySubheaderTops();
@@ -11617,7 +11889,9 @@
         fundRows.forEach((r) => {
           const f = rowFund(r);
           const fld = rowField(r);
-          const d = rowDate(r);
+          const dExcel = rowDate(r);
+          // 엑셀 최신 표시일 = 전일 기준가. 모든 일자를 −1일(실제 기준가일)로 저장.
+          const d = fundExcelDateToNavAsOf(dExcel);
           const v = parseFloat(String(rowValue(r)).replace(/,/g, ""), 10);
           if (!f || !fld || !d || !Number.isFinite(v)) return;
           fields.add(fld);
@@ -11657,17 +11931,21 @@
         }
         const gMo = document.getElementById("fundCompareMoChart");
         const gJa = document.getElementById("fundCompareJaChart");
+        const gAum = document.getElementById("fundAumCompareMoChart");
         try {
           if (typeof Plotly !== "undefined") {
             if (gMo) Plotly.purge(gMo);
             if (gJa) Plotly.purge(gJa);
+            if (gAum) Plotly.purge(gAum);
           } else {
             if (gMo) gMo.innerHTML = "";
             if (gJa) gJa.innerHTML = "";
+            if (gAum) gAum.innerHTML = "";
           }
         } catch (_) {
           if (gMo) gMo.innerHTML = "";
           if (gJa) gJa.innerHTML = "";
+          if (gAum) gAum.innerHTML = "";
         }
       });
     return fundDataLoadPromise;
@@ -13592,6 +13870,7 @@
       },
       supply: {
         bank: "• 은행채: 시중 유동성 및 수요 확대로 수급 양호",
+        special: "• 특수채: 공사채 발행 안정, 스프레드 축소재 우위",
         nbfc: "• 여전채: 2~3년 카드·캐피탈 매수 우위 기조 지속",
       },
       rv: {
@@ -13888,15 +14167,9 @@
     const preview = matchingPreviewCache;
     if (!preview) return null;
     const sec = String(sector || "");
+    const ten = String(tenor || "");
     const kn = String(kind || "");
     const detailRows = (preview.portfolio && preview.portfolio.detail_rows) || [];
-    const detailHit = detailRows.find(
-      (r) =>
-        String(r.sector || "") === sec &&
-        String(r.tenor || "") === String(tenor || "") &&
-        (!kn || String(r.kind || "") === kn || sec === "CD" || sec === "REPO")
-    );
-    if (detailHit && detailHit.rate_text) return detailHit.rate_text;
     if (sec === "REPO" || kn === "Repo") {
       const scen = (preview.inputs && preview.inputs.repo_scenarios) || [];
       const idx = matchingSelectedRepoScenarioIdx();
@@ -13904,13 +14177,26 @@
       const repo = sc.avg_1y != null ? sc.avg_1y : sc.repo;
       return matchingFormatPct(repo);
     }
-    if (sec === "CD" || kn === "CD") {
-      const byCd = detailRows.find((r) => r.sector === "CD" || r.kind === "CD");
-      return byCd && byCd.rate_text ? byCd.rate_text : null;
+    // 채권: 01 민평 그리드를 최우선 (만기 변경 시 detail_rows 스탈 방지)
+    if (sec !== "CD" && kn !== "CD") {
+      const key = sec === "여전" ? "캐피탈" : sec;
+      const cell = (preview.minpyeong || {})[key + "|" + ten] || {};
+      if (cell.level != null && Number.isFinite(Number(cell.level))) {
+        return matchingFormatPct(cell.level);
+      }
+      if (cell.text) {
+        const first = String(cell.text).split("\n")[0].trim();
+        if (first && first !== "—") return first;
+      }
     }
-    const key = sec === "여전" ? "캐피탈" : sec;
-    const cell = (preview.minpyeong || {})[key + "|" + tenor] || {};
-    if (cell.level != null) return matchingFormatPct(cell.level);
+    // CD·정확 일치 detail 행만 보조 (섹터·만기 모두 일치)
+    const detailHit = detailRows.find(
+      (r) =>
+        String(r.sector || "") === sec &&
+        String(r.tenor || "") === ten &&
+        (!kn || String(r.kind || "") === kn || sec === "CD" || sec === "REPO")
+    );
+    if (detailHit && detailHit.rate_text) return detailHit.rate_text;
     return null;
   }
 
@@ -13927,8 +14213,19 @@
         const inp = row.querySelector('[data-k="' + k + '"]');
         return inp ? inp.value : "";
       };
-      const live = matchingLookupPortRate(get("sector"), get("tenor"), get("kind"));
-      const fromIdx = detailRows[i] && detailRows[i].rate_text;
+      const sector = get("sector");
+      const tenor = get("tenor");
+      const kind = get("kind");
+      const live = matchingLookupPortRate(sector, tenor, kind);
+      const dr = detailRows[i];
+      // 인덱스 폴백은 현재 섹터·만기가 그대로일 때만 (만기 변경 시 구 민평 잔류 방지)
+      const fromIdx =
+        dr &&
+        String(dr.sector || "") === String(sector || "") &&
+        String(dr.tenor || "") === String(tenor || "") &&
+        dr.rate_text
+          ? dr.rate_text
+          : null;
       const rate = live || fromIdx || null;
       el.textContent = rate ? "민평 " + rate : "민평 —";
     });
@@ -14075,6 +14372,7 @@
     set("matchingBaseRate", inputs.fund && inputs.fund.base_rate);
     set("matchingRepoSpot", inputs.fund && inputs.fund.repo_spot);
     set("matchingSupplyBank", inputs.supply && inputs.supply.bank);
+    set("matchingSupplySpecial", inputs.supply && inputs.supply.special);
     set("matchingSupplyNbfc", inputs.supply && inputs.supply.nbfc);
     set("matchingRvCurve", inputs.rv && inputs.rv.curve);
     set("matchingRvCredit", inputs.rv && inputs.rv.credit);
@@ -14139,6 +14437,7 @@
       },
       supply: {
         bank: val("matchingSupplyBank"),
+        special: val("matchingSupplySpecial"),
         nbfc: val("matchingSupplyNbfc"),
       },
       rv: {
@@ -14231,7 +14530,8 @@
     let h =
       '<table class="matching-table matching-table--cond"><thead><tr>' +
       '<th style="background:#F1F5F9;color:#1E293B">만기</th>' +
-      '<th style="background:#F1F5F9;color:#1E293B">구성</th>';
+      '<th style="background:#F1F5F9;color:#1E293B">구성</th>' +
+      '<th style="background:#F1F5F9;color:#1E293B">RWA</th>';
     scenHdrs.forEach((label, j) => {
       const isScen = scenIdx === j;
       h +=
@@ -14241,7 +14541,9 @@
         escapeHtml(label) +
         "</th>";
     });
-    h += '<th style="background:#F1F5F9;color:#0F766E;font-weight:700">BEP</th></tr></thead><tbody>';
+    h +=
+      '<th style="background:#F1F5F9;color:#0F766E;font-weight:700">BEP</th>' +
+      '<th style="background:#F1F5F9;color:#1E293B;font-weight:700">전주대비</th></tr></thead><tbody>';
     (rows || []).forEach((r, i) => {
       const vals = r.vals || [];
       const isHi = highlightIdx != null && i === highlightIdx;
@@ -14250,13 +14552,22 @@
       const bepBg = isHi ? "#EFF6FF" : "#F8FAFC";
       const bepTxt = isHi ? "color:#003876;font-weight:700" : "color:#0F766E;font-weight:700";
       const scenStyle = "color:#003876;font-weight:700";
+      const wowRaw = (r.wow || "").trim();
+      const wowNum = parseFloat(String(wowRaw).replace(/[%,+\s]/g, "").replace("−", "-").replace("–", "-"));
+      let wowColor = "#1E293B";
+      if (!isNaN(wowNum)) {
+        if (wowNum > 0) wowColor = "#2563EB";
+        else if (wowNum < 0) wowColor = "#DC2626";
+      } else if (wowRaw.indexOf("+") === 0) wowColor = "#2563EB";
+      else if (wowRaw.indexOf("-") === 0 || wowRaw.indexOf("−") === 0) wowColor = "#DC2626";
+      const wowTxt = "color:" + wowColor + ";font-weight:700";
       const td = (content, extra) =>
         "<td style=\"background:" +
         (extra && extra.bg ? extra.bg : rowBg) +
         ";" +
         (extra && extra.style ? extra.style : txt) +
         (extra && extra.align ? ";text-align:" + extra.align : "") +
-        '">' +
+        ";white-space:nowrap\">" +
         content +
         "</td>";
       const valTd = (j) => {
@@ -14268,10 +14579,12 @@
         "<tr>" +
         td(escapeHtml(r.tenor || "")) +
         td(escapeHtml(r.label || ""), { align: "left" }) +
+        td(escapeHtml(r.rwa || "")) +
         valTd(0) +
         valTd(1) +
         valTd(2) +
         td(escapeHtml(r.bep || "—"), { bg: bepBg, style: bepTxt }) +
+        td(escapeHtml(wowRaw || "—"), { bg: bepBg, style: wowTxt }) +
         "</tr>";
     });
     h += "</tbody></table>";
@@ -14504,6 +14817,8 @@
           const k = t.getAttribute("data-k");
           if (k === "sector" || k === "tenor") {
             matchingSyncPortDerivedFields({ name: true, composition: true, kind: true });
+            // CD 등 그리드 밖 금리·06 상세 재계산
+            matchingFetchPreview();
           } else if (k === "weight") {
             matchingSyncPortDerivedFields({ name: false, composition: true, kind: false });
           } else if (k === "kind") {

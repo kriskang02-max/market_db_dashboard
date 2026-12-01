@@ -293,6 +293,15 @@
     return "0bp";
   }
 
+  function fmtSignedPct(v, digits) {
+    if (v == null || !Number.isFinite(v)) return "";
+    var d = digits == null ? 2 : digits;
+    var eps = 0.5 * Math.pow(10, -d);
+    if (Math.abs(v) < eps) return (0).toFixed(d) + "%";
+    var sign = v > 0 ? "+" : "";
+    return sign + v.toFixed(d) + "%";
+  }
+
   function fmtCurveBp(bp) {
     if (bp == null || !Number.isFinite(bp)) return "";
     var n = Math.round(bp);
@@ -472,59 +481,85 @@
     return any ? total : null;
   }
 
-  function comboReturns(grids, combos, scenarios, series, asof) {
-    var minpyeong = grids.minpyeong;
-    var rows = [];
-    (combos || []).forEach(function (combo) {
-      var tenor = combo.tenor;
-      var asset = 0;
-      var bondW = 0;
-      var er = 0;
-      var ok = true;
-      (combo.legs || []).forEach(function (leg) {
-        var sector = leg[0];
-        var w = leg[1];
-        if (sector === "CD") {
-          var rate = cdRate(series || {}, "6개월", asof);
-          if (rate == null) {
-            ok = false;
-            return;
-          }
-          asset += w;
-          er += w * rate;
-          return;
-        }
-        var key = sector === "여전" ? "캐피탈" : sector;
-        var cell = minpyeong[key + "|" + tenor];
-        if (!cell || cell.level == null) {
+  function comboAssetEr(grids, combo, series, asof) {
+    var minpyeong = grids.minpyeong || {};
+    var tenor = combo.tenor;
+    var asset = 0;
+    var bondW = 0;
+    var er = 0;
+    var ok = true;
+    (combo.legs || []).forEach(function (leg) {
+      if (!ok) return;
+      var sector = leg[0];
+      var w = leg[1];
+      if (sector === "CD") {
+        var rate = cdRate(series || {}, "6개월", asof);
+        if (rate == null) {
           ok = false;
           return;
         }
         asset += w;
-        bondW += w;
-        er += w * cell.level;
-      });
-      if (!ok) {
-        rows.push({ tenor: tenor, label: combo.label, rwa: combo.rwa, vals: ["", "", ""], bep: "" });
+        er += w * rate;
         return;
       }
-      var repoW = 1.0 - asset;
+      var key = sector === "여전" ? "캐피탈" : sector;
+      var cell = minpyeong[key + "|" + tenor];
+      if (!cell || cell.level == null) {
+        ok = false;
+        return;
+      }
+      asset += w;
+      bondW += w;
+      er += w * cell.level;
+    });
+    return ok ? { er: er, asset: asset, bondW: bondW } : null;
+  }
+
+  function comboReturns(grids, combos, scenarios, series, asof, prevGrids) {
+    var rows = [];
+    var freezeRepo = null;
+    if (scenarios && scenarios[0]) {
+      freezeRepo = num(scenarios[0].avg_1y);
+      if (freezeRepo == null) freezeRepo = num(scenarios[0].repo);
+    }
+    var prevAsof = prevGrids ? prevGrids.asof || "" : "";
+    (combos || []).forEach(function (combo) {
+      var tenor = combo.tenor;
+      var cur = comboAssetEr(grids, combo, series, asof);
+      if (!cur) {
+        rows.push({ tenor: tenor, label: combo.label, rwa: combo.rwa, vals: ["", "", ""], bep: "", wow: "" });
+        return;
+      }
+      var repoW = 1.0 - cur.asset;
       var vals = [];
       var freezeRet = null;
       (scenarios || []).slice(0, 3).forEach(function (sc, i) {
         var repo = num(sc.avg_1y);
+        if (repo == null) repo = num(sc.repo);
         if (repo == null) {
           vals.push("");
           return;
         }
-        var ret = er + repoW * repo;
+        var ret = cur.er + repoW * repo;
         vals.push(fmtPct(ret));
-        if (i === 0) freezeRet = ret;
+        if (i === 0) {
+          freezeRet = ret;
+          if (freezeRepo == null) freezeRepo = repo;
+        }
       });
       var bep = "";
-      var dur = matchingDuration(tenor, bondW);
+      var dur = matchingDuration(tenor, cur.bondW);
       if (freezeRet != null && dur && dur !== 0) bep = fmtPct(freezeRet / dur);
-      rows.push({ tenor: tenor, label: combo.label, rwa: combo.rwa, vals: vals, bep: bep });
+      var wow = "";
+      if (freezeRet != null && prevGrids && prevAsof) {
+        var prev = comboAssetEr(prevGrids, combo, series, prevAsof);
+        if (prev) {
+          var repoForWow = freezeRepo != null ? freezeRepo : 0;
+          var prevFreeze = prev.er + (1.0 - prev.asset) * repoForWow;
+          wow = fmtSignedPct(freezeRet - prevFreeze);
+        }
+      }
+      rows.push({ tenor: tenor, label: combo.label, rwa: combo.rwa, vals: vals, bep: bep, wow: wow });
     });
     return rows;
   }
@@ -704,8 +739,10 @@
     }
     inp.asof = asof;
     var grids = buildGrids(series, asof);
-    var cond100 = comboReturns(grids, COMBOS_100, inp.repo_scenarios || [], series, asof);
-    var cond200 = comboReturns(grids, COMBOS_200, inp.repo_scenarios || [], series, asof);
+    var prevGrids = grids.prev_week ? buildGrids(series, grids.prev_week) : null;
+    var scen = inp.repo_scenarios || [];
+    var cond100 = comboReturns(grids, COMBOS_100, scen, series, asof, prevGrids);
+    var cond200 = comboReturns(grids, COMBOS_200, scen, series, asof, prevGrids);
     var port = portfolioMetrics(series, grids, inp);
     var pfRows = (inp.portfolio || {}).rows || [];
     return {
